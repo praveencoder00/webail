@@ -24,6 +24,7 @@ class AssistantAction(BaseModel):
         "list_calendar_events",
         "draft_reply",
         "check_availability",
+        "suggest_meeting_slots",
         "none"
     ] = "none"
 

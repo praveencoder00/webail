@@ -17,6 +17,7 @@ from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
 from app.api.gmail import router as gmail_router
 from app.api.calendar import router as calendar_router
+from app.api.assistant import router as assistant_router
 
 
 # Initialize FastAPI
@@ -54,6 +55,7 @@ app.include_router(ai_router)
 app.include_router(auth_router)
 app.include_router(gmail_router)
 app.include_router(calendar_router)
+app.include_router(assistant_router)
 
 
 # Root endpoint
