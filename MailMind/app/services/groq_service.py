@@ -8,7 +8,7 @@ from groq import AsyncGroq
 
 
 # Load .env from the webail root folder
-BASE_DIR = Path(__file__).resolve().parents[3]
+BASE_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(BASE_DIR / ".env")
 
 logger = logging.getLogger(__name__)

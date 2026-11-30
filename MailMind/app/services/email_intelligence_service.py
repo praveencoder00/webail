@@ -193,6 +193,11 @@ EMAIL BODY:
         result = EmailIntelligenceResponse.model_validate(
             data
         )
+        if result.meeting.is_meeting_request:
+            result.suggested_reply = (
+            "Thank you for the invitation. "
+            "Let me check my availability and get back to you."
+            )
 
         return result
 
