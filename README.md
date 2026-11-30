@@ -1,17 +1,13 @@
 # webail
 
-A new Flutter project.
+This is made to automate and improve your productivity but summarizing and understanding your mail and draft auto replies and groups priority mails then add task and deadlines to google calander.
 
-## Getting Started
+As because of we are beginners First years we're just exploring things so because of time constrains and our lack of experience we can't complete it.
 
-This project is a starting point for a Flutter application.
+to run it run the server fastAPI using 
 
-A few resources to get you started if this is your first Flutter project:
+uvicorn main:app --reload   
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+command after creating a .venv
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+then run the flutter app in chrome in vs code.
