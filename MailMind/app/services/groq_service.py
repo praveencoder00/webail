@@ -20,24 +20,13 @@ client = AsyncGroq(
 )
 
 
-async def generate_response(prompt: str) -> str:
+
+async def generate_response(messages: list[dict]) -> str:
     try:
         completion = await client.chat.completions.create(
             model=MODEL_NAME,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are MailMind, an intelligent email and "
-                        "calendar assistant. Be accurate, helpful, "
-                        "and concise."
-                    )
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
+            messages=messages,
+            response_format={"type": "json_object"}
         )
 
         result = completion.choices[0].message.content
@@ -49,4 +38,6 @@ async def generate_response(prompt: str) -> str:
 
     except Exception as error:
         print(f"Groq API error: {error}")
-        raise RuntimeError("Failed to generate AI response") from error
+        raise RuntimeError(
+            "Failed to generate AI response"
+        ) from error
