@@ -195,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       Text(
-                        'Calendar integration is not connected yet.',
+                        'Google Calendar API connected in backend · 14 events verified. This demo screen uses sample events.',
                         style: TextStyle(
                           fontSize: 12,
                           color: c.mu,

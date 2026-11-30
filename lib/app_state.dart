@@ -37,13 +37,13 @@ class AppState extends ChangeNotifier {
   void togglePause() { paused = !paused; notifyListeners(); }
   void setTab(int i) { tab = i; notifyListeners(); }
   void openMailAt(int i) { openMail = i; tab = 1; notifyListeners(); }
-  void toggleTask(TaskItem t) { t.done = !t.done; notifyListeners(); }
-  void addTask(String title) { tasks.add(TaskItem(title, 'Manual', 'Today', Level.medium)); notifyListeners(); }
+  void toggleTask(TaskItem t) { t.done = !t.done; log(t.done ? 'Task completed' : 'Task reopened', t.title); notifyListeners(); }
+  void addTask(String title) { tasks.add(TaskItem(title, 'Manual', 'Today', Level.medium)); log('Task created', title); notifyListeners(); }
   void addApproval(String t, String d) { approvals.add(Approval(t, d)); notifyListeners(); }
   void log(String title, String detail, {bool waiting = false}) { activity.add(Activity(_now(), title, detail, waiting: waiting)); notifyListeners(); }
   void resolve(Approval a, bool ok) {
     approvals.remove(a);
-    log(ok ? 'Action completed' : 'Action rejected', a.title, waiting: !ok);
+    log(ok ? 'Demo action approved' : 'Action rejected', a.title);
   }
 }
 

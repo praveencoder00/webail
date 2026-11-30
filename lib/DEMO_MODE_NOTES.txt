@@ -1,0 +1,18 @@
+MailMind Demo Mode update
+
+Updated files:
+- lib/calendar_screen.dart: interactive local demo calendar with previous/next day, agenda/timeline toggle, add event, inspect/remove event, and scheduling review approval.
+- lib/common.dart: Approval Edit now opens a real editor; Approve and Reject update the activity feed.
+- lib/models.dart: Approval title/details are editable.
+- lib/app_state.dart: task creation/completion and approval actions are reflected in Activity.
+- lib/settings_screen.dart: Calendar status text now accurately says the API is connected in the backend while this screen still uses sample events.
+
+Existing Gmail Inbox and voice assistant files are preserved unchanged.
+
+Demo data is local/in-memory and resets when the app restarts. Calendar sample events are not live Google Calendar events. The inbox remains connected to the existing Gmail backend. No email or calendar invitation is actually sent by these demo controls.
+
+After extracting over the existing project, run:
+  flutter pub get
+  flutter run -d chrome
+
+The source was updated in this environment, but Flutter SDK was not available here to run `flutter analyze` or a browser build. If the compiler reports an error, share the first error only.

@@ -15,7 +15,7 @@ class TaskItem {
 }
 
 class Approval {
-  final String title, detail;
+  String title, detail;
   Approval(this.title, this.detail);
 }
 

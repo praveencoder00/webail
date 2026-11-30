@@ -217,29 +217,46 @@ class TaskTile extends StatelessWidget {
 /// Approve / Edit / Reject list for pending agent actions.
 class ApprovalList extends StatelessWidget {
   const ApprovalList({super.key});
+
+  Future<void> _edit(BuildContext context, Approval approval) async {
+    final title = TextEditingController(text: approval.title);
+    final detail = TextEditingController(text: approval.detail);
+    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Edit pending action'),
+      content: SizedBox(width: 380, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: title, decoration: const InputDecoration(labelText: 'Action')),
+        const SizedBox(height: 12),
+        TextField(controller: detail, maxLines: 3, decoration: const InputDecoration(labelText: 'Details')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+    ));
+    if (saved == true && title.text.trim().isNotEmpty) {
+      approval.title = title.text.trim();
+      approval.detail = detail.text.trim();
+      appState.log('Approval edited', approval.title, waiting: true);
+      appState.notifyListeners();
+    }
+    title.dispose(); detail.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Observe((context) {
-        final c = MM.of(context);
-        if (appState.approvals.isEmpty) {
-          return Padding(padding: const EdgeInsets.all(12), child: Text('✓ Nothing waiting for approval.', style: TextStyle(color: c.mu)));
-        }
-        return Column(
-          children: [
-            for (final a in List.of(appState.approvals))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(a.detail, style: TextStyle(fontSize: 12, color: c.mu)),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    FilledButton(onPressed: () { appState.resolve(a, true); toast(context, 'Approved — action completed'); }, child: const Text('Approve')),
-                    OutlinedButton(onPressed: () => toast(context, 'Opening editor…'), child: const Text('Edit')),
-                    TextButton(onPressed: () { appState.resolve(a, false); toast(context, 'Rejected'); }, child: const Text('Reject', style: TextStyle(color: MM.er))),
-                  ]),
-                ]),
-              ),
-          ],
-        );
-      });
+    final c = MM.of(context);
+    if (appState.approvals.isEmpty) {
+      return Padding(padding: const EdgeInsets.all(12), child: Text('✓ Nothing waiting for approval.', style: TextStyle(color: c.mu)));
+    }
+    return Column(children: [
+      for (final a in List.of(appState.approvals))
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(a.detail, style: TextStyle(fontSize: 12, color: c.mu)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            FilledButton(onPressed: () { appState.resolve(a, true); toast(context, 'Demo action approved'); }, child: const Text('Approve')),
+            OutlinedButton(onPressed: () => _edit(context, a), child: const Text('Edit')),
+            TextButton(onPressed: () { appState.resolve(a, false); toast(context, 'Action rejected'); }, child: const Text('Reject', style: TextStyle(color: MM.er))),
+          ]),
+        ])),
+    ]);
+  });
 }
