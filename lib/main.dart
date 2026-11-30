@@ -1,10 +1,24 @@
+
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:mailmind/app_state.dart';
 import 'package:mailmind/app_theme.dart';
 import 'package:mailmind/shell.dart';
+import 'package:mailmind/screens/login_screen.dart';
 
+import 'firebase_options.dart';
 
-void main() => runApp(const MailMindApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  runApp(const MailMindApp());
+}
 
 class MailMindApp extends StatelessWidget {
   const MailMindApp({super.key});
@@ -19,7 +33,24 @@ class MailMindApp extends StatelessWidget {
         themeMode: appState.mode,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
-        home: const Shell(),
+        home: StreamBuilder<User?>(
+          stream: FirebaseAuth.instance.authStateChanges(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            if (snapshot.hasData) {
+              return const Shell();
+            }
+
+            return const LoginScreen();
+          },
+        ),
       ),
     );
   }
