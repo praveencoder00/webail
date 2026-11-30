@@ -1,53 +1,48 @@
 
-from pathlib import Path
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Load .env before importing API routers
-BASE_DIR = Path(__file__).resolve().parent.parent
+# Load environment variables from MailMind/.env
+BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-from app.api.email_intelligence import router as email_intelligence_router
+
 # Import API routers
 from app.api.ai import router as ai_router
-from app.api.assistant import router as assistant_router
-
 from app.api.auth import router as auth_router
 from app.api.gmail import router as gmail_router
+from app.api.calendar import router as calendar_router
 
 
-# Create FastAPI application
+# Initialize FastAPI
 app = FastAPI(
     title="MailMind API",
-    description="AI-powered Email and Calendar Assistant",
-    version="1.0.0",
+    description="AI-powered Gmail and Google Calendar assistant",
+    version="1.0.0"
 )
 
 
 # Session middleware for Google OAuth
-session_secret = os.getenv("SESSION_SECRET")
-
-if not session_secret:
-    raise RuntimeError("SESSION_SECRET is missing from .env")
-
 app.add_middleware(
     SessionMiddleware,
-    secret_key=session_secret,
+    secret_key=os.getenv(
+        "SESSION_SECRET_KEY",
+        "mailmind-development-session-key"
+    ),
     same_site="lax",
-    https_only=False,
+    https_only=False
 )
 
 
-# CORS configuration for Flutter web development
-
-# CORS configuration for local development
+# CORS configuration for Flutter Web
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5000", "http://127.0.0.1:5000"],
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -55,50 +50,32 @@ app.add_middleware(
 
 
 # Register API routers
-
-# Register all API routers
 app.include_router(ai_router)
-app.include_router(assistant_router)
-app.include_router(email_intelligence_router)
+app.include_router(auth_router)
+app.include_router(gmail_router)
+app.include_router(calendar_router)
 
 
+# Root endpoint
 @app.get("/")
 async def root():
     return {
-        "message": "Welcome to MailMind API",
-        "status": "running"
-    }
-app.include_router(auth_router)
-app.include_router(gmail_router)
-
-
-# Home endpoint
-@app.get("/")
-async def home():
-    return {
-        "message": "Welcome to MailMind API",
-        "application": "MailMind",
-        "status": "running",
+        "success": True,
+        "message": "MailMind API is running",
+        "services": [
+            "AI",
+            "Google Authentication",
+            "Gmail",
+            "Google Calendar"
+        ]
     }
 
 
-# Health check
+# Health endpoint
 @app.get("/health")
-async def health_check():
+async def health():
     return {
         "status": "healthy",
-        "application": "MailMind",
+        "application": "MailMind"
     }
 
-
-# API information
-@app.get("/api")
-async def api_info():
-    return {
-        "message": "MailMind API is ready",
-        "available_modules": [
-            "AI Assistant",
-            "Google Authentication",
-            "Gmail Integration",
-        ],
-    }

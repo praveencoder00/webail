@@ -43,6 +43,15 @@ def initialize_database():
 initialize_database()
 
 
+# Google OAuth scopes: Gmail + Calendar
+GOOGLE_SCOPES = [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/calendar.events",
+]
+
 # Google OAuth setup
 oauth = OAuth()
 
@@ -54,10 +63,7 @@ oauth.register(
         "https://accounts.google.com/.well-known/openid-configuration"
     ),
     client_kwargs={
-        "scope": (
-            "openid email profile "
-            "https://www.googleapis.com/auth/gmail.readonly"
-        )
+        "scope": " ".join(GOOGLE_SCOPES)
     },
 )
 
@@ -98,13 +104,14 @@ async def google_callback(request: Request):
                 detail="Google account email not received"
             )
 
-        # Encrypt the complete token before saving
-        token_json = json.dumps(dict(token))
+        # Encrypt the complete Google token
+        token_json = json.dumps(dict(token), default=str)
+
         encrypted_token = cipher.encrypt(
             token_json.encode()
         ).decode()
 
-        # Save encrypted token in SQLite
+        # Save encrypted token in existing SQLite table
         with sqlite3.connect(DB_PATH) as connection:
             connection.execute(
                 """
@@ -119,8 +126,13 @@ async def google_callback(request: Request):
 
         return {
             "success": True,
-            "message": "Gmail connected and authorization saved securely!",
-            "email": email
+            "message": (
+                "Google connected successfully! "
+                "Gmail and Calendar permissions authorized."
+            ),
+            "email": email,
+            "gmail_connected": True,
+            "calendar_permission_requested": True
         }
 
     except InvalidToken:
@@ -152,3 +164,43 @@ async def gmail_status(email: str):
         "email": result[0] if result else None
     }
 
+
+@router.get("/calendar/status")
+async def calendar_status(email: str):
+    with sqlite3.connect(DB_PATH) as connection:
+        result = connection.execute(
+            "SELECT encrypted_token FROM gmail_accounts WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+    if not result:
+        return {
+            "connected": False,
+            "email": email
+        }
+
+    try:
+        token_json = cipher.decrypt(
+            result[0].encode()
+        ).decode()
+
+        token_data = json.loads(token_json)
+
+        scopes = token_data.get("scope", "")
+
+        calendar_scope = (
+            "https://www.googleapis.com/auth/calendar.events"
+        )
+
+        connected = calendar_scope in scopes.split()
+
+        return {
+            "connected": connected,
+            "email": email
+        }
+
+    except (InvalidToken, ValueError, TypeError):
+        return {
+            "connected": False,
+            "email": email
+        }
