@@ -1,3 +1,4 @@
+import 'package:mailmind/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:mailmind/app_theme.dart';
 import 'package:mailmind/common.dart';
@@ -40,7 +41,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       value: _s[i].$3,
                       onChanged: (v) => setState(() => _s[i] = (_s[i].$1, _s[i].$2, v)),
                     ),
-                ]),
+              const SizedBox(height: 24),
+
+SizedBox(
+  width: double.infinity,
+  child: OutlinedButton.icon(
+    icon: const Icon(Icons.logout, color: Colors.red),
+    label: const Text(
+      'Logout from MailMind',
+      style: TextStyle(color: Colors.red),
+    ),
+    onPressed: () async {
+      await AuthService().signOut();
+    },
+  ),
+),]),
               ),
             ),
           ),
