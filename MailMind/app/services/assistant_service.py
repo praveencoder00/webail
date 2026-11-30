@@ -9,6 +9,10 @@ from app.schemas.assistant import (
 
 from app.services.groq_service import generate_response
 from app.services.conversation_service import conversation_service
+from app.services.assistant_data_service import get_assistant_data
+from app.services.assistant_execution_service import (
+    execute_assistant_action,
+)
 
 
 SYSTEM_PROMPT = """
@@ -48,17 +52,29 @@ IMPORTANT RULES:
    was created. Actions require separate execution
    and user approval.
 
-7. For general questions, answer naturally and concisely.
+7. Read-only actions such as searching and listing
+   emails, tasks and events do not require approval.
 
-8. Use previous conversation messages to understand
+8. For general questions, answer naturally and concisely.
+
+9. Use previous conversation messages to understand
    follow-up questions.
 
-9. If a follow-up refers to earlier emails, tasks or
-   events, preserve that context when proposing an action.
+10. If a follow-up refers to earlier emails, tasks or
+    events, preserve that context when proposing an action.
 
-10. If the request is unclear, ask for clarification.
+11. If the request is unclear, ask for clarification.
 
-Return this exact JSON structure:
+Allowed intent values:
+general, email_query, task_query, calendar_query,
+email_action, unknown
+
+Allowed action types:
+list_emails, search_emails, summarize_emails,
+list_tasks, list_calendar_events, draft_reply,
+check_availability, none
+
+Return exactly this JSON structure:
 
 {
   "response": "Natural language response for the user",
@@ -70,15 +86,6 @@ Return this exact JSON structure:
   },
   "conversation_id": null
 }
-
-Allowed intent values:
-general, email_query, task_query, calendar_query,
-email_action, unknown
-
-Allowed action types:
-list_emails, search_emails, summarize_emails,
-list_tasks, list_calendar_events, draft_reply,
-check_availability, none
 """
 
 
@@ -86,16 +93,15 @@ async def process_assistant_message(
     request: AssistantRequest,
 ) -> AssistantResponse:
 
-    # Use a temporary identity until Firebase authentication
+    # Temporary identity until Firebase authentication
     # is connected. Never use this fallback in production.
     user_id = request.user_id or "local_development_user"
 
-    # Reuse the existing conversation or create a new one.
     conversation_id = (
         request.conversation_id or str(uuid.uuid4())
     )
 
-    # Retrieve previous messages for this user.
+    # Retrieve conversation history.
     history = conversation_service.get_history(
         user_id,
         conversation_id
@@ -115,7 +121,7 @@ async def process_assistant_message(
         "content": request.message
     })
 
-    # Generate the structured response.
+    # Ask Groq to understand the request.
     raw_response = await generate_response(
         messages=messages
     )
@@ -127,23 +133,6 @@ async def process_assistant_message(
 
         result = AssistantResponse.model_validate(data)
 
-        # Save the interaction only after successful validation.
-        conversation_service.add_message(
-            user_id,
-            conversation_id,
-            "user",
-            request.message
-        )
-
-        conversation_service.add_message(
-            user_id,
-            conversation_id,
-            "assistant",
-            result.response
-        )
-
-        return result
-
     except (json.JSONDecodeError, ValueError, TypeError) as error:
         print(f"Assistant validation error: {error}")
         print(f"Raw response: {raw_response}")
@@ -151,3 +140,73 @@ async def process_assistant_message(
         raise RuntimeError(
             "The AI returned an invalid structured response."
         ) from error
+
+    # Execute only supported read-only actions.
+    if result.requires_data and result.action.type != "none":
+
+        # Load the actual available data.
+        assistant_data = await get_assistant_data(user_id)
+
+        if not assistant_data.get("connected", False):
+            result.action_result = {
+                "success": False,
+                "connected": False,
+                "message": (
+                    "Your Gmail and Calendar accounts "
+                    "are not connected yet."
+                ),
+                "data": []
+            }
+
+            result.response = (
+                "I understood your request, but your "
+                "Gmail and Calendar accounts are not "
+                "connected yet. Connect your accounts "
+                "to access this information."
+            )
+
+        elif result.action.type == "draft_reply":
+            result.action_result = {
+                "success": False,
+                "message": (
+                    "Reply drafting is not connected yet. "
+                    "No email was sent."
+                )
+            }
+
+        else:
+            try:
+                execution_result = execute_assistant_action(
+                    action=result.action,
+                    emails=assistant_data.get("emails", []),
+                    calendar_events=assistant_data.get(
+                        "calendar_events", []
+                    ),
+                )
+
+                result.action_result = execution_result
+
+            except (ValueError, KeyError, TypeError) as error:
+                print(f"Action execution error: {error}")
+
+                result.action_result = {
+                    "success": False,
+                    "message": "Unable to execute this request."
+                }
+
+    # Save conversation after processing.
+    conversation_service.add_message(
+        user_id,
+        conversation_id,
+        "user",
+        request.message
+    )
+
+    conversation_service.add_message(
+        user_id,
+        conversation_id,
+        "assistant",
+        result.response
+    )
+
+    return result

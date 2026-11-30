@@ -30,6 +30,7 @@ class AssistantAction(BaseModel):
     parameters: dict = Field(default_factory=dict)
 
 
+
 class AssistantResponse(BaseModel):
     response: str
 
@@ -47,5 +48,7 @@ class AssistantResponse(BaseModel):
     action: AssistantAction = Field(
         default_factory=AssistantAction
     )
+
+    action_result: Optional[dict] = None
 
     conversation_id: Optional[str] = None

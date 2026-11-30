@@ -1,5 +1,6 @@
 
 from fastapi import APIRouter, HTTPException
+import traceback
 
 from app.schemas.assistant import (
     AssistantRequest,
@@ -33,9 +34,12 @@ async def assistant_chat(request: AssistantRequest):
         )
 
     except Exception as error:
-        print(f"Unexpected assistant error: {error}")
+    
+
+        print("UNEXPECTED ASSISTANT ERROR:")
+        traceback.print_exc()
 
         raise HTTPException(
-            status_code=500,
-            detail="An unexpected error occurred."
+        status_code=500,
+        detail="An unexpected error occurred."
         )
